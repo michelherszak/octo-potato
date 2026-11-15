@@ -3,15 +3,25 @@ import {topics} from '@/lib/catalog';
 import {Tags,dateText} from './components';
 import {matchesCompany} from '@/lib/search';
 import {jsonLd,organizationLd,pageMetadata,websiteLd} from '@/lib/seo';
+import {env} from 'cloudflare:workers';
+import {siteClosed} from '@/lib/site-mode';
+import Landing from './Landing';
 
 export const dynamic='force-dynamic';
-export const metadata=pageMetadata({path:'/',title:'Unternehmen – TechThese',description:'Technologieunternehmen nach ihren Rollen und Themenbereichen entdecken.'});
+export function generateMetadata(){
+  return siteClosed(env)
+    ? pageMetadata({path:'/',title:'TechThese – Technologie verstehen. Unternehmen einordnen.',
+        description:'TechThese erklärt Technologieunternehmen verständlich, mit nachvollziehbaren Zahlen und offengelegten Quellen. Die Seite ist derzeit in Vorbereitung.',noindex:true})
+    : pageMetadata({path:'/',title:'Unternehmen – TechThese',description:'Technologieunternehmen nach ihren Rollen und Themenbereichen entdecken.'});
+}
 
 const published=(a:{published_at?:string;updated_at?:string;data_as_of:string})=>a.updated_at||a.published_at||a.data_as_of;
 
 export default async function Home({searchParams}:{searchParams:Promise<{q?:string;thema?:string}>}){
   const {q='',thema=''}=await searchParams;
   const [all,articles]=await Promise.all([companyCatalog(),allArticles()]);
+  // Geschlossene Seite: statt des Katalogs nur die Landing Page.
+  if(siteClosed(env))return <Landing companies={all.length} articles={articles.filter(a=>!a.example).length}/>;
   const selected=topics.find(topic=>topic.id===thema);
   // Bestehende Links mit ?thema= filtern weiterhin die Unternehmensliste.
   const catalog=all.filter(company=>matchesCompany(q,company)&&(!selected||company.topics.includes(selected.id)));

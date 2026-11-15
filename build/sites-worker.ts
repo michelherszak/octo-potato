@@ -4,6 +4,7 @@ import {dispatchArticleEmails} from '../lib/notifications';
 import {cleanupAccounts} from '../lib/accounts';
 import {privateHeaders} from '../lib/account-http';
 import {toDataPoint,trafficEvent} from '../lib/traffic';
+import {closedRedirectTarget,siteClosed} from '../lib/site-mode';
 
 export default {
   scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -14,6 +15,11 @@ export default {
   },
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
     const target=new URL(request.url);
+    // Geschlossene Seite: öffentliche Inhalte führen auf die Landing Page.
+    if(siteClosed(env)&&(request.method==='GET'||request.method==='HEAD')){
+      const redirect=closedRedirectTarget(target.pathname);
+      if(redirect)return Response.redirect(target.origin+redirect,302);
+    }
     const accountPath=target.pathname==='/konto'||target.pathname.startsWith('/konto/');
     const storage=accountPath?accountStorageConfig(env):null;
     if(request.method==='GET'&&storage&&target.origin!==storage.base)

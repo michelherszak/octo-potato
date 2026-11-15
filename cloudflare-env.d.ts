@@ -9,6 +9,7 @@ declare namespace Cloudflare {
     EMAIL_UPDATES_ENABLED?: string;
     SITE_URL?: string;
     SITE_INDEXABLE?: string;
+    SITE_CLOSED?: string;
     ADMIN_EMAILS?: string;
     SUPABASE_URL?: string;
     SUPABASE_PUBLISHABLE_KEY?: string;
